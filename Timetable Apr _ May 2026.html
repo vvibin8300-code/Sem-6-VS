@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Timetable 2026 - Interactive 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            letter-spacing: 1px;
+        }
+
+        .header .branch-info {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            opacity: 0.95;
+        }
+
+        .header .exam-period {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* Controls Section */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        .search-box {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            width: 300px;
+            max-width: 100%;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .filter-btn, .view-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-size: 0.95rem;
+        }
+
+        .filter-btn:hover, .view-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+            background: #667eea;
+            color: white;
+        }
+
+        .filter-btn.active, .view-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        /* View Toggle */
+        .view-options {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Table View */
+        .table-wrapper {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .table-wrapper.active {
+            display: block;
+        }
+
+        .responsive-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .responsive-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .responsive-table th {
+            padding: 20px;
+            text-align: left;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .responsive-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .responsive-table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .responsive-table tbody tr:hover {
+            background: #f8f9ff;
+            transform: scale(1.01);
+        }
+
+        .responsive-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Card View - 3D Grid */
+        .card-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .card-grid.active {
+            display: grid;
+        }
+
+        .exam-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .exam-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .exam-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.4);
+        }
+
+        .exam-card:nth-child(even):hover {
+            transform: translateY(-10px) rotateX(-5deg);
+        }
+
+        .exam-card .exam-number {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .exam-card .subject-code {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .exam-card .subject-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .exam-card .card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .semester-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            width: fit-content;
+        }
+
+        /* Time Information Box */
+        .time-info {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 40px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .time-info h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .time-slot {
+            background: linear-gradient(135deg, #f5f7ff 0%, #e8ebff 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .time-slot-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .time-slot-time {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .responsive-table {
+                font-size: 0.9rem;
+            }
+
+            .responsive-table th,
+            .responsive-table td {
+                padding: 12px 10px;
+            }
+
+            .detail-item {
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .header .branch-info {
+                font-size: 0.95rem;
+            }
+
+            .exam-card {
+                padding: 18px;
+            }
+
+            .exam-card .subject-code {
+                font-size: 1.2rem;
+            }
+
+            .exam-card .subject-name {
+                font-size: 1rem;
+            }
+
+            .time-info {
+                padding: 20px;
+            }
+
+            .time-slots {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .empty-state p {
+            font-size: 1.2rem;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📚 Examination Timetable</h1>
+            <div class="branch-info">Branch Name: 104 B.E Computer Science and Engineering</div>
+            <div class="exam-period">April - May 2026</div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <input type="text" id="searchInput" class="search-box" placeholder="Search by subject code or name...">
+            <div class="view-options">
+                <button class="view-btn active" onclick="switchView('card')">📇 Card View</button>
+                <button class="view-btn" onclick="switchView('table')">📋 Table View</button>
+            </div>
+        </div>
+
+        <!-- Card Grid View -->
+        <div class="card-grid active" id="cardGrid"></div>
+
+        <!-- Table View -->
+        <div class="table-wrapper" id="tableWrapper">
+            <table class="responsive-table">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Semester</th>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Date</th>
+                        <th>Day</th>
+                        <th>Session</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Time Information -->
+        <div class="time-info">
+            <h3>⏰ Session Timings</h3>
+            <div class="time-slots">
+                <div class="time-slot">
+                    <div class="time-slot-label">Forenoon (F.N.)</div>
+                    <div class="time-slot-time">10:00 AM - 1:00 PM</div>
+                </div>
+                <div class="time-slot">
+                    <div class="time-slot-label">Afternoon (A.N.)</div>
+                    <div class="time-slot-time">2:00 PM - 5:00 PM</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Timetable Data
+        const timetableData = [
+            { sNo: 1, semester: 6, code: 'CCS356', name: 'Object Oriented Software Engineering', date: '18-May-26', day: 'Mon', session: 'F.N.' },
+            { sNo: 2, semester: 6, code: 'CS3691', name: 'Embedded Systems and IoT', date: '20-May-26', day: 'Wed', session: 'F.N.' },
+            { sNo: 3, semester: 4, code: 'CS3492', name: 'Database Management Systems', date: '21-May-26', day: 'Thur', session: 'F.N.' },
+            { sNo: 4, semester: 6, code: 'OEE351', name: 'Renewable Energy System', date: '22-May-26', day: 'Fri', session: 'F.N.' },
+            { sNo: 5, semester: 6, code: 'CCS358', name: 'Principles of Programming Languages', date: '23-May-26', day: 'Sat', session: 'A.N.' },
+            { sNo: 6, semester: 6, code: 'CCS352', name: 'Multimedia and Animation', date: '27-May-26', day: 'Wed', session: 'F.N.' },
+            { sNo: 7, semester: 6, code: 'CCS354', name: 'Network Security', date: '11-Jun-26', day: 'Thur', session: 'F.N.' },
+            { sNo: 8, semester: 2, code: 'PH3256', name: 'Physics for Information Science', date: '11-Jun-26', day: 'Thur', session: 'A.N.' },
+            { sNo: 9, semester: 5, code: 'CB3491', name: 'Cryptography and Cyber Security', date: '16-Jun-26', day: 'Tue', session: 'A.N.' },
+            { sNo: 10, semester: 2, code: 'MA3251', name: 'Statistics and Numerical Methods', date: '19-Jun-26', day: 'Fri', session: 'F.N.' },
+            { sNo: 11, semester: 3, code: 'CS3391', name: 'Object Oriented Programming', date: '19-Jun-26', day: 'Fri', session: 'A.N.' }
+        ];
+
+        let filteredData = [...timetableData];
+
+        // Render Card Grid
+        function renderCardGrid() {
+            const cardGrid = document.getElementById('cardGrid');
+            cardGrid.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                cardGrid.innerHTML = '<div class="empty-state"><p>No exams found matching your search.</p></div>';
+                return;
+            }
+
+            filteredData.forEach((exam, index) => {
+                const card = document.createElement('div');
+                card.className = 'exam-card';
+                card.style.animationDelay = `${index * 0.05}s`;
+                card.innerHTML = `
+                    <div class="exam-number">${exam.sNo}</div>
+                    <div class="semester-badge">Sem ${exam.semester}</div>
+                    <div class="subject-code">${exam.code}</div>
+                    <div class="subject-name">${exam.name}</div>
+                    <div class="card-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Date</div>
+                            <div class="detail-value">${exam.date}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Day</div>
+                            <div class="detail-value">${exam.day}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Session</div>
+                            <div class="detail-value">${exam.session}</div>
+                        </div>
+                    </div>
+                `;
+                cardGrid.appendChild(card);
+            });
+        }
+
+        // Render Table
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 40px; color: #999;">No exams found matching your search.</td></tr>';
+                return;
+            }
+
+            filteredData.forEach(exam => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${exam.sNo}</td>
+                    <td>${exam.semester}</td>
+                    <td><strong>${exam.code}</strong></td>
+                    <td>${exam.name}</td>
+                    <td>${exam.date}</td>
+                    <td>${exam.day}</td>
+                    <td>${exam.session}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Switch View
+        function switchView(view) {
+            const cardGrid = document.getElementById('cardGrid');
+            const tableWrapper = document.getElementById('tableWrapper');
+            const viewBtns = document.querySelectorAll('.view-btn');
+
+            viewBtns.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (view === 'card') {
+                cardGrid.classList.add('active');
+                tableWrapper.classList.remove('active');
+                renderCardGrid();
+            } else {
+                cardGrid.classList.remove('active');
+                tableWrapper.classList.add('active');
+                renderTable();
+            }
+        }
+
+        // Search Functionality
+        document.getElementById('searchInput').addEventListener('keyup', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            filteredData = timetableData.filter(exam =>
+                exam.code.toLowerCase().includes(searchTerm) ||
+                exam.name.toLowerCase().includes(searchTerm) ||
+                exam.date.toLowerCase().includes(searchTerm)
+            );
+
+            const currentView = document.getElementById('cardGrid').classList.contains('active') ? 'card' : 'table';
+            if (currentView === 'card') {
+                renderCardGrid();
+            } else {
+                renderTable();
+            }
+        });
+
+        // Initial Render
+        renderCardGrid();
+        renderTable();
+    </script>
+</body>
+</html>
